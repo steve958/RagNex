@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 import uuid
+from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.models.base import Base, SoftDeleteMixin, TimestampMixin, UUIDPrimaryKeyMixin
+
+if TYPE_CHECKING:
+    from backend.app.models.document import Document
+    from backend.app.models.tenant import Tenant
 
 
 class KnowledgeBase(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
@@ -22,8 +27,8 @@ class KnowledgeBase(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     template: Mapped[str] = mapped_column(String(50), default="general", nullable=False)
     parser_config: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
 
-    tenant: Mapped["Tenant"] = relationship(back_populates="knowledge_bases")
-    documents: Mapped[list["Document"]] = relationship(back_populates="knowledge_base")
+    tenant: Mapped[Tenant] = relationship(back_populates="knowledge_bases")
+    documents: Mapped[list[Document]] = relationship(back_populates="knowledge_base")
 
 
 Index("ix_knowledge_bases_tenant_name", KnowledgeBase.tenant_id, KnowledgeBase.name)

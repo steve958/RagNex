@@ -6,8 +6,8 @@ import pytest
 
 from backend.app.services.embeddings import (
     EmbeddingConfig,
-    OpenAICompatibleEmbedding,
     OllamaEmbedding,
+    OpenAICompatibleEmbedding,
     create_embedding_service,
 )
 

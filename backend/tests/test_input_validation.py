@@ -12,7 +12,6 @@ import uuid
 import httpx
 import pytest
 import pytest_asyncio
-import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from backend.app.core.db import get_engine
@@ -21,7 +20,6 @@ from backend.app.core.validation import safe_filename
 from backend.app.main import create_app
 from backend.app.models.user import User
 from backend.app.services.parsing import parse_document_binary
-
 from test_e2e_pipeline import _stack_available
 
 LONG = "x" * 5000
@@ -33,7 +31,7 @@ class Client:
     def __init__(self, http: httpx.AsyncClient):
         self.http = http
 
-    async def setup(self) -> "Client":
+    async def setup(self) -> Client:
         r = await self.http.post(
             "/api/v1/auth/register", json={"email": f"iv_{uuid.uuid4().hex}@example.com", "password": PASSWORD}
         )

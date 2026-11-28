@@ -7,12 +7,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.api_keys import hash_api_key
-from backend.app.core.tenant import TENANT_HEADER
 from backend.app.core.db import get_db
 from backend.app.core.security import TokenService
+from backend.app.core.tenant import TENANT_HEADER
 from backend.app.models.api_key import APIKey
 from backend.app.models.user import TenantMembership, User
-
 
 token_service = TokenService()
 
@@ -39,7 +38,7 @@ async def get_current_user(
         try:
             payload = token_service.verify_token(token, expected_type="access")
         except ValueError:
-            raise HTTPException(status_code=401, detail="Invalid token")
+            raise HTTPException(status_code=401, detail="Invalid token") from None
 
         res = await db.execute(select(User).where(User.id == payload.user_id, User.deleted_at.is_(None)))
         user = res.scalar_one_or_none()

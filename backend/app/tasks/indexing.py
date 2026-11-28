@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
 from celery.exceptions import Retry
@@ -21,7 +21,7 @@ from backend.app.services.opensearch import OpenSearchService
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 async def _update_doc(
@@ -224,7 +224,7 @@ def index_document(self, document_id: str, tenant_id: str) -> dict:
         retries = int(getattr(self.request, "retries", 0) or 0)
         # An undecryptable API key won't fix itself: fail now, with the explanation.
         if retries < 3 and not isinstance(e, SecretUnavailable):
-            raise self.retry(exc=e, countdown=min(60, 2 ** (retries + 1)))
+            raise self.retry(exc=e, countdown=min(60, 2 ** (retries + 1))) from e
 
         try:
             asyncio.run(

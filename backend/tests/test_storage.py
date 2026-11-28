@@ -50,8 +50,9 @@ async def test_minio_roundtrip_smoke():
     bucket = await svc.ensure_bucket(tenant_id)
     key = f"test/{uuid.uuid4().hex}.txt"
 
-    import anyio
     import io
+
+    import anyio
 
     def put_sync():
         data = b"hello"

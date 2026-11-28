@@ -9,13 +9,12 @@ import pytest
 
 from backend.app.api.v1.documents import _attachment
 from backend.app.services.storage import StorageService
-
 from test_deletion import Api, _db_state, _with_api, pipeline  # noqa: F401 (pipeline is a fixture)
 from test_e2e_pipeline import _stack_available
 
 pytestmark = pytest.mark.skipif(not _stack_available(), reason="dev stack (OpenSearch/MinIO) not reachable")
 
-BODY = "# Quarterly report\n\nRevenue grew in every region.\n".encode() * 50
+BODY = b"# Quarterly report\n\nRevenue grew in every region.\n" * 50
 
 
 def _download(api: Api, doc: str, headers: dict | None = None):

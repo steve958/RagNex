@@ -14,7 +14,6 @@ import pytest
 
 from backend.app.services.chunking.general import GeneralChunkConfig, chunk_parsed_document
 from backend.app.services.parsing import SUPPORTED_EXTENSIONS, parse_document_binary
-
 from format_samples import MARKER, SAMPLES, SENTENCE, docx, pptx, xlsx
 
 
@@ -103,7 +102,7 @@ def test_corrupt_binary_files_fail_fast(ext):
     """A broken file must raise (the task then marks the document failed), not hang or
     silently produce an empty document."""
     started = time.monotonic()
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017 - each parser fails with its own error type
         parsed = _parse(ext, b"this is not a real " + ext.encode() + b" file" * 50)
         assert parsed["sections"], "corrupt file parsed to an empty document"
     assert time.monotonic() - started < 10
@@ -154,6 +153,7 @@ async def test_upload_rejects_unparseable_and_empty_files(pipeline):
 async def test_office_formats_are_indexed_and_searchable(pipeline):
     """The formats that used to fail every time, through upload, the worker tasks and search."""
     from opensearchpy.exceptions import NotFoundError  # noqa: F401
+
     from backend.app.services.opensearch import OpenSearchService
 
     async def scenario(api: Api):

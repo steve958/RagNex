@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import abc
 import json
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import AsyncIterator, Literal
+from typing import Literal
 
 import httpx
 from pydantic import BaseModel, Field
 
 from backend.app.core.config import settings
-
 
 Role = Literal["user", "assistant", "system"]
 

@@ -98,6 +98,12 @@ jobs:
         working-directory: backend
         run: uv sync --locked --extra dev --extra deepdoc
 
+      # All Python in the repository, with the settings in ruff.toml and the ruff version
+      # from the lockfile. Before the tests, so a lint error fails in seconds.
+      - name: Lint
+        working-directory: backend
+        run: uv run --no-sync ruff check --output-format github ..
+
       - name: Backend tests
         working-directory: backend
         run: uv run --no-sync python -m pytest -q --cov

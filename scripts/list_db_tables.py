@@ -1,7 +1,9 @@
 import asyncio
-from dotenv import dotenv_values
+
 import sqlalchemy as sa
+from dotenv import dotenv_values
 from sqlalchemy.ext.asyncio import create_async_engine
+
 
 async def main():
     env = dotenv_values(".env")

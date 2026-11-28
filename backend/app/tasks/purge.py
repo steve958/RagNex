@@ -88,7 +88,7 @@ def purge_document(self, document_id: str, tenant_id: str) -> dict:
         retries = int(getattr(self.request, "retries", 0) or 0)
         logger.warning("Purge of document %s failed (attempt %d): %s", document_id, retries + 1, e)
         # Search already hides the document, so retrying later is safe.
-        raise self.retry(exc=e, countdown=min(600, 10 * 2**retries))
+        raise self.retry(exc=e, countdown=min(600, 10 * 2**retries)) from e
     return {"document_id": document_id, "tenant_id": tenant_id, **result}
 
 
@@ -125,7 +125,7 @@ def purge_workspace(self, tenant_id: str) -> dict:
         retries = int(getattr(self.request, "retries", 0) or 0)
         logger.warning("Purge of workspace %s failed (attempt %d): %s", tenant_id, retries + 1, e)
         # The workspace is already gone from the database and the API; retrying is safe.
-        raise self.retry(exc=e, countdown=min(600, 10 * 2**retries))
+        raise self.retry(exc=e, countdown=min(600, 10 * 2**retries)) from e
     return {"tenant_id": tenant_id, **result}
 
 

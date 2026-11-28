@@ -76,16 +76,20 @@ cd frontend && npm run build              # type check + production build
 - **Dependencies**: edit `backend/pyproject.toml`, run `uv lock` in `backend/`, commit
   both files; CI fails if the lockfile is out of date. Frontend: `npm install <package>`
   and commit `package-lock.json`.
-- **Lint**: `python -m ruff check <files you changed>`. The codebase has older findings,
-  so CI doesn't enforce lint yet; don't add new ones.
+- **Lint**: `ruff check .` from the repository root (`ruff check --fix .` fixes most
+  findings). CI runs it and fails on any finding. The rules are in `ruff.toml`; the ruff
+  version is pinned in `backend/pyproject.toml`, because new releases add rules. DeepDoc,
+  adapted from RAGFlow, is checked only for errors (undefined names, unused imports), so it
+  stays close to upstream. Code formatting isn't enforced.
 - **Secrets** never go into the repository: `.env` and `.env.*` are ignored, except the
   `*.example` files, which hold no real values.
 
 ## Commits and pull requests
 
 - Work on a branch and open a pull request against `master`. CI
-  (`.github/workflows/ci.yml`) runs the backend tests against real data stores, the DeepDoc
-  tests, and the frontend tests and build; merge only when it's green.
+  (`.github/workflows/ci.yml`) lints the Python code, runs the backend tests against real
+  data stores, the DeepDoc tests, and the frontend tests and build; merge only when it's
+  green.
 - **Commit messages**: a short summary line in the imperative ("Add re-ranking of search
   results"), then a body saying what changed and why, and what was found along the way.
   The history has many examples.

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import datetime as dt
 import uuid
 
@@ -14,7 +13,6 @@ from backend.app.core.db import get_engine
 from backend.app.models.document import Chunk, Document
 from backend.app.services.opensearch import OpenSearchService
 from backend.app.services.storage import StorageService
-
 from format_samples import MARKER, docx
 from test_deletion import SOLAR_DOC, Api, _index_count, _with_api, pipeline  # noqa: F401 (pipeline is a fixture)
 from test_e2e_pipeline import _stack_available
@@ -135,7 +133,7 @@ async def test_document_in_progress_is_refused_unless_stuck(pipeline):
         assert r.status_code == 409 and "already being processed" in r.json()["detail"]
 
         # A document stuck "parsing" for an hour (its worker died) can be reprocessed.
-        stale = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=1)
+        stale = dt.datetime.now(dt.UTC) - dt.timedelta(hours=1)
         await _set_doc(doc, status="parsing", updated_at=stale)
         pipeline.pending.clear()  # the original task never ran
         r = await _reprocess(api, doc)

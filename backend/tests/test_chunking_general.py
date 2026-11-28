@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from backend.app.services.chunking.general import GeneralChunkConfig, chunk_parsed_document, naive_merge
+from backend.app.services.chunking.general import (
+    GeneralChunkConfig,
+    chunk_parsed_document,
+    naive_merge,
+)
 from deepdoc.common.token_utils import num_tokens_from_string
 
 

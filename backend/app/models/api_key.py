@@ -2,12 +2,17 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, ForeignKey, Index, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.models.base import Base, SoftDeleteMixin, TimestampMixin, UUIDPrimaryKeyMixin
+
+if TYPE_CHECKING:
+    from backend.app.models.tenant import Tenant
+    from backend.app.models.user import User
 
 
 class APIKey(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
@@ -26,8 +31,8 @@ class APIKey(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
 
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    tenant: Mapped["Tenant"] = relationship(back_populates="api_keys")
-    user: Mapped["User"] = relationship(back_populates="api_keys")
+    tenant: Mapped[Tenant] = relationship(back_populates="api_keys")
+    user: Mapped[User] = relationship(back_populates="api_keys")
 
 
 Index("ix_api_keys_tenant_user", APIKey.tenant_id, APIKey.user_id)

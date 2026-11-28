@@ -22,7 +22,6 @@ from backend.app.services.storage import StorageService
 from backend.app.tasks.indexing import index_document
 from backend.app.tasks.parsing import parse_document
 from backend.app.tasks.purge import purge_document
-
 from test_chat_stream import _parse_sse
 from test_e2e_pipeline import (
     BREAD_DOC,

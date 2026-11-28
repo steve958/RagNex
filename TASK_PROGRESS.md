@@ -74,7 +74,7 @@ Notes:
 - 2025-12-17: `scripts/setup-dev.ps1` may require `-ExecutionPolicy Bypass` on systems with script execution disabled.
 ### P0-3: CI/CD Pipeline Setup (aborted for now)
 - [x] Configure CI (2026-11-27: `.github/workflows/ci.yml`)
-  - [ ] Lint check (ruff, eslint) (not yet: ruff reports existing findings that need clearing first; no eslint config)
+  - [x] Lint check: ruff on all Python (rules in `ruff.toml`, version pinned), in the backend job before the tests. Not yet: ESLint for the frontend (no config; TypeScript type errors already fail the build)
   - [x] Type check: `tsc` runs as part of the frontend build; no mypy configuration yet
   - [x] Unit tests: pytest (backend against real Postgres, Redis, OpenSearch and MinIO; fails rather than skips if one is down) and DeepDoc tests; vitest
   - [x] Build verification: frontend build in CI; backend image built and published on `master`

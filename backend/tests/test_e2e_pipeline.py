@@ -31,7 +31,6 @@ from backend.app.services.opensearch import OpenSearchService
 from backend.app.services.storage import StorageService
 from backend.app.tasks.indexing import index_document
 from backend.app.tasks.parsing import parse_document
-
 from test_chat_stream import _parse_sse
 
 SOLAR_DOC = b"""# Solar panel care

@@ -15,9 +15,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+import backend.app.models  # noqa: F401,E402
 from backend.app.core.config import settings  # noqa: E402
 from backend.app.models import Base  # noqa: E402
-import backend.app.models  # noqa: F401,E402
 
 config = context.config
 

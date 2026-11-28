@@ -27,7 +27,7 @@ class Client:
         self.user_id = ""
         self.tenant_id = ""
 
-    async def register(self) -> "Client":
+    async def register(self) -> Client:
         r = await self.http.post(
             "/api/v1/auth/register", json={"email": f"ms_{uuid.uuid4().hex}@example.com", "password": "test-password-1"}
         )

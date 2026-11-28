@@ -9,8 +9,8 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from backend.app.core.db import get_engine
 from backend.app.main import create_app
-from backend.app.models.knowledge_base import KnowledgeBase
 from backend.app.models.chat import ChatMessage
+from backend.app.models.knowledge_base import KnowledgeBase
 from backend.app.services.search import SearchHit
 
 
@@ -144,7 +144,6 @@ async def test_chat_message_history_pagination():
             kb = KnowledgeBase(tenant_id=tenant_id, name="kb-history")
             db.add(kb)
             await db.commit()
-            kb_id = kb.id
 
             # Create a session row directly
             from backend.app.models.chat import ChatSession

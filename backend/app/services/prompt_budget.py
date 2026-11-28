@@ -12,10 +12,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from deepdoc.common.token_utils import num_tokens_from_string
-
 from backend.app.services.llm import LLMMessage
 from backend.app.services.search import SearchHit
+from deepdoc.common.token_utils import num_tokens_from_string
 
 # Fill only this share of the window: token counts below are estimates, not the
 # model's tokenizer.

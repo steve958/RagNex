@@ -1,17 +1,16 @@
 from __future__ import annotations
 
 import uuid
-
-from fastapi import APIRouter, Depends, HTTPException
 from typing import Literal
 
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.db import get_db
-from backend.app.core.validation import Name, Text
 from backend.app.core.deps import require_tenant_membership, require_tenant_read
+from backend.app.core.validation import Name, Text
 from backend.app.models.document import Document
 from backend.app.models.knowledge_base import KnowledgeBase
 from backend.app.services.search import SearchHit, SearchService
@@ -162,7 +161,7 @@ async def delete_knowledge_base(
     # immediately), then purge the documents' data in the background.
     import datetime as _dt
 
-    now = _dt.datetime.now(tz=_dt.timezone.utc)
+    now = _dt.datetime.now(tz=_dt.UTC)
     kb.deleted_at = now
     res = await db.execute(
         update(Document)

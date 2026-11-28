@@ -11,20 +11,26 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.app.core.db import get_db, get_engine
-from backend.app.core.validation import Name, Text
 from backend.app.core.deps import require_tenant_membership
+from backend.app.core.validation import Name, Text
 from backend.app.models.chat import ChatMessage, ChatSession
 from backend.app.models.knowledge_base import KnowledgeBase
-from backend.app.services.llm import LLMConfig, LLMMessage, LLMRefusal, LLMService, LLMResult, create_llm_service
-from backend.app.services.model_settings import load_tenant_llm_config
 from backend.app.services.conversation_summary import refresh_summary
+from backend.app.services.llm import (
+    LLMConfig,
+    LLMMessage,
+    LLMRefusal,
+    LLMResult,
+    LLMService,
+    create_llm_service,
+)
+from backend.app.services.model_settings import load_tenant_llm_config
 from backend.app.services.prompt_budget import build_prompt
 from backend.app.services.search import SearchHit, SearchService
-
 
 logger = logging.getLogger(__name__)
 

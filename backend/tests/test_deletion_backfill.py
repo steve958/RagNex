@@ -13,7 +13,6 @@ from backend.app.core.db import get_engine
 from backend.app.models.document import Document
 from backend.app.models.knowledge_base import KnowledgeBase
 from backend.app.services.deletion_backfill import main, run_backfill
-
 from test_deletion import (  # noqa: F401 (pipeline is a fixture)
     BREAD_DOC,
     SOLAR_DOC,
@@ -33,7 +32,7 @@ WARRANTY_DOC = b"# Warranty\n\nPanels are covered for twenty-five years.\n"
 
 async def _legacy_delete(*, doc_id: str | None = None, kb_id: str | None = None) -> dt.datetime:
     """Delete the way the API did before purging existed: only set deleted_at."""
-    when = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
+    when = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
     Session = async_sessionmaker(get_engine(), expire_on_commit=False)
     async with Session() as db:
         if doc_id:
@@ -64,7 +63,7 @@ async def _add_deleted_doc_with_missing_file(tenant_id: uuid.UUID, kb_id: str) -
             filename="ghost.md",
             status="failed",
             storage_key=f"{uuid.uuid4().hex}/ghost.md",
-            deleted_at=dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc),
+            deleted_at=dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
         )
         db.add(doc)
         await db.commit()

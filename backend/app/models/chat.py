@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 import sqlalchemy as sa
 from sqlalchemy import DateTime, ForeignKey, Index, String, Table, Text, func
@@ -10,6 +11,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.models.base import Base, SoftDeleteMixin, TimestampMixin, UUIDPrimaryKeyMixin
 
+if TYPE_CHECKING:
+    from backend.app.models.knowledge_base import KnowledgeBase
+    from backend.app.models.tenant import Tenant
+    from backend.app.models.user import User
 
 chat_session_knowledge_bases = Table(
     "chat_session_knowledge_bases",
@@ -48,13 +53,13 @@ class ChatSession(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     summary_through: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    tenant: Mapped["Tenant"] = relationship(back_populates="chat_sessions")
-    user: Mapped["User"] = relationship(back_populates="chat_sessions")
-    messages: Mapped[list["ChatMessage"]] = relationship(
+    tenant: Mapped[Tenant] = relationship(back_populates="chat_sessions")
+    user: Mapped[User] = relationship(back_populates="chat_sessions")
+    messages: Mapped[list[ChatMessage]] = relationship(
         back_populates="session", cascade="all, delete-orphan", order_by="ChatMessage.created_at"
     )
 
-    knowledge_bases: Mapped[list["KnowledgeBase"]] = relationship(
+    knowledge_bases: Mapped[list[KnowledgeBase]] = relationship(
         secondary=chat_session_knowledge_bases,
         lazy="selectin",
     )

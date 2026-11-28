@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from passlib.context import CryptContext
@@ -31,25 +31,25 @@ class TokenPayload:
 
 class TokenService:
     def create_access_token(self, user_id: uuid.UUID) -> str:
-        exp = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_expires_minutes)
+        exp = datetime.now(UTC) + timedelta(minutes=settings.access_token_expires_minutes)
         return self._encode(user_id=user_id, token_type="access", exp=exp)
 
     def create_refresh_token(self, user_id: uuid.UUID) -> str:
-        exp = datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_expires_days)
+        exp = datetime.now(UTC) + timedelta(days=settings.refresh_token_expires_days)
         return self._encode(user_id=user_id, token_type="refresh", exp=exp)
 
     def verify_token(self, token: str, expected_type: str) -> TokenPayload:
         try:
             data = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
         except jwt.PyJWTError as e:
-            raise ValueError(f"Invalid token: {e}")
+            raise ValueError(f"Invalid token: {e}") from e
 
         token_type = data.get("typ")
         if token_type != expected_type:
             raise ValueError("Invalid token type")
 
         user_id = uuid.UUID(data["sub"])
-        exp = datetime.fromtimestamp(float(data["exp"]), tz=timezone.utc)
+        exp = datetime.fromtimestamp(float(data["exp"]), tz=UTC)
         return TokenPayload(user_id=user_id, token_type=token_type, exp=exp)
 
     def _encode(self, user_id: uuid.UUID, token_type: str, exp: datetime) -> str:
@@ -57,6 +57,6 @@ class TokenService:
             "sub": str(user_id),
             "typ": token_type,
             "exp": int(exp.timestamp()),
-            "iat": int(datetime.now(timezone.utc).timestamp()),
+            "iat": int(datetime.now(UTC).timestamp()),
         }
         return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)

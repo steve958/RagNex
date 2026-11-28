@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-import os
 import uuid
+from datetime import UTC
 
-import pytest
 import httpx
+import pytest
 from sqlalchemy import text
 
-from backend.app.main import create_app
 from backend.app.core.db import get_engine
+from backend.app.main import create_app
 
 
 @pytest.mark.asyncio
@@ -67,7 +67,7 @@ async def test_register_login_me_and_api_keys():
 @pytest.mark.asyncio
 async def test_expired_access_token_is_rejected_and_refresh_issues_working_tokens():
     """The contract the frontend's refresh-on-401 relies on."""
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     from backend.app.core.security import TokenService
 
@@ -82,7 +82,7 @@ async def test_expired_access_token_is_rejected_and_refresh_issues_working_token
         user_id = tokens.verify_token(r.json()["access_token"], expected_type="access").user_id
 
         expired = tokens._encode(  # noqa: SLF001
-            user_id=user_id, token_type="access", exp=datetime.now(timezone.utc) - timedelta(minutes=1)
+            user_id=user_id, token_type="access", exp=datetime.now(UTC) - timedelta(minutes=1)
         )
         r = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {expired}"})
         assert r.status_code == 401

@@ -12,7 +12,6 @@ from backend.app.services import rerank as rerank_module
 from backend.app.services import search as search_module
 from backend.app.services.rerank import RerankError, rerank
 from backend.app.services.search import SearchHit, SearchService
-
 from test_deletion import Api, _with_api, pipeline  # noqa: F401 (pipeline is a fixture)
 from test_e2e_pipeline import _stack_available
 
