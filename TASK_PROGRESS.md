@@ -607,10 +607,10 @@ Notes:
 - [x] Run coverage reports in CI (2026-11-27; printed in the job log)
 
 ### P6-2: Integration Tests
-- [ ] Create integration test fixtures
-- [ ] Write API integration tests
+- [x] Create integration test fixtures (`tests/conftest.py`: migrated test database, test secrets, `RAGNEX_TESTS_REQUIRE_STACK`; `test_deletion.py`: `Api` / `_with_api` (a registered user, workspace and auth headers against the real app) and `pipeline` (captures Celery tasks and runs them in-process); `test_e2e_pipeline.py`: stack check, sample document, cleanup of indexes and buckets)
+- [x] Write API integration tests (through the HTTP API against real Postgres and Redis: auth, registration, workspaces and members, API keys, KBs, documents, chat sessions, history and streaming, model settings, search, rate limits, health, input validation; with real OpenSearch and MinIO where the feature needs them)
 - [ ] Write chunking parity tests (not planned: no RAGFlow instance to compare with)
-- [x] Create end-to-end test scenarios (upload → answer; more scenarios still to add)
+- [x] Create end-to-end test scenarios (upload → index → search → streamed answer with citations (`test_e2e_pipeline.py`); every supported file format (`test_parsing_formats.py`); several KBs in one chat (`test_multi_kb.py`); reprocessing (`test_reprocess.py`); re-ranking (`test_rerank.py`); download (`test_document_download.py`); deleting documents, KBs and workspaces (`test_deletion.py`, `test_workspace_purge.py`); the examples in `docs/api.md` (`test_api_guide.py`))
 
 Notes:
 - 2026-11-26: Added `backend/tests/test_e2e_pipeline.py`. Through the HTTP API, it covers upload (real MinIO) → parse/chunk → embed/index (real OpenSearch) → hybrid search → streamed chat. It runs the real Celery task code in-process via `.apply()`. Only the embedding model (deterministic hashed bag-of-words) and the LLM are faked. It checks KB isolation, that the retrieved text reaches the prompt, and that citations resolve to real chunks. It auto-skips when OpenSearch/MinIO are unreachable and deletes its OpenSearch indices and MinIO bucket afterwards.
