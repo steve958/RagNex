@@ -9,6 +9,12 @@ def test_import_deepdoc_parser_package():
     import deepdoc.parser  # noqa: F401
 
 
+def test_excel_parser_counts_csv_rows():
+    from deepdoc.parser.excel_parser import RAGFlowExcelParser
+
+    assert RAGFlowExcelParser.row_number("a.csv", b"x,y\n1,2\n3,4") == 3
+
+
 def test_txt_parser_smoke(tmp_path: Path):
     from deepdoc.parser.txt_parser import RAGFlowTxtParser
 

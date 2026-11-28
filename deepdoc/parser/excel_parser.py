@@ -19,7 +19,7 @@ from io import BytesIO
 import pandas as pd
 from openpyxl import Workbook, load_workbook
 
-from deepdoc.nlp import rag_tokenizer
+from deepdoc.nlp.codec import find_codec
 
 # copied from `/openpyxl/cell/cell.py`
 ILLEGAL_CHARACTERS_RE = re.compile(r"[\000-\010]|[\013-\014]|[\016-\037]")
