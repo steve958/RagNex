@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import redis.asyncio as redis
 import sqlalchemy as sa
@@ -84,7 +84,7 @@ async def _publish_progress(tenant_id: uuid.UUID, document_id: uuid.UUID, payloa
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 @celery_app.task(bind=True, name="backend.app.tasks.parsing.parse_document")
@@ -173,7 +173,7 @@ def parse_document(self, document_id: str, tenant_id: str, parser_config: dict |
         await _publish_progress(tenant_uuid, doc_uuid, {"progress": 0.8, "message": "chunking"})
 
         # Build chunks based on KB template.
-        template = str((kb_template or "general")).lower()
+        template = str(kb_template or "general").lower()
         parser_cfg = dict(kb_parser_config or {})
 
         chunks_payload: list[dict]
@@ -189,7 +189,10 @@ def parse_document(self, document_id: str, tenant_id: str, parser_config: dict |
             # include extracted metadata back into parsed_data
             parsed = {**parsed, "paper": {k: paper_out.get(k) for k in ["title", "authors", "abstract"]}}
         else:
-            from backend.app.services.chunking.general import GeneralChunkConfig, chunk_parsed_document
+            from backend.app.services.chunking.general import (
+                GeneralChunkConfig,
+                chunk_parsed_document,
+            )
 
             chunks_payload = chunk_parsed_document(parsed, GeneralChunkConfig(**{k: v for k, v in parser_cfg.items() if k in {"chunk_token_num", "delimiter", "layout_recognize", "analyze_hyperlink"}}))
 
@@ -257,7 +260,7 @@ def parse_document(self, document_id: str, tenant_id: str, parser_config: dict |
         # Retry a few times for transient errors.
         retries = int(getattr(self.request, "retries", 0) or 0)
         if retries < 3:
-            raise self.retry(exc=e, countdown=min(60, 2 ** (retries + 1)))
+            raise self.retry(exc=e, countdown=min(60, 2 ** (retries + 1))) from e
 
         # Permanent failure: mark failed.
         try:

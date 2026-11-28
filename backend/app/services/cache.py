@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Optional
+from typing import Any
 
 from backend.app.core.redis_client import get_redis
 
 
 class CacheService:
-    async def get(self, key: str) -> Optional[Any]:
+    async def get(self, key: str) -> Any | None:
         r = get_redis()
         raw = await r.get(key)
         if raw is None:

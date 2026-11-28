@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import uuid
 
-import pytest
 import httpx
+import pytest
 
 from backend.app.main import create_app
 

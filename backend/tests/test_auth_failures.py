@@ -41,7 +41,7 @@ async def test_bad_credentials_are_401(api):
     assert (await _me(api, {"Authorization": f"Bearer {access}"})).status_code == 200
 
     forged = jwt.encode(
-        {"sub": str(uuid.uuid4()), "typ": "access", "exp": int(dt.datetime.now(dt.timezone.utc).timestamp()) + 600},
+        {"sub": str(uuid.uuid4()), "typ": "access", "exp": int(dt.datetime.now(dt.UTC).timestamp()) + 600},
         "another-secret-of-at-least-thirty-two-bytes!!",
         algorithm="HS256",
     )
@@ -65,7 +65,7 @@ async def test_deleted_user_can_neither_use_tokens_nor_log_in(api):
     access = api.tokens["access_token"]
     Session = async_sessionmaker(get_engine(), expire_on_commit=False)
     async with Session() as db:
-        await db.execute(sa.update(User).where(User.email == api.email).values(deleted_at=dt.datetime.now(dt.timezone.utc)))
+        await db.execute(sa.update(User).where(User.email == api.email).values(deleted_at=dt.datetime.now(dt.UTC)))
         await db.commit()
 
     assert (await _me(api, {"Authorization": f"Bearer {access}"})).status_code == 401

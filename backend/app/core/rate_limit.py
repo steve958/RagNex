@@ -3,10 +3,9 @@ from __future__ import annotations
 from fastapi import FastAPI
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
+from slowapi.extension import _rate_limit_exceeded_handler
 from slowapi.middleware import SlowAPIASGIMiddleware
 from slowapi.util import get_remote_address
-from slowapi.extension import _rate_limit_exceeded_handler
-
 
 from backend.app.core.config import settings
 

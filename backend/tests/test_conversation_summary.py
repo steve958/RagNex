@@ -19,14 +19,13 @@ from backend.app.services import conversation_summary as cs
 from backend.app.services.llm import LLMConfig, LLMResult, LLMService
 from backend.app.services.prompt_budget import build_prompt, summary_message
 from backend.app.services.search import SearchHit
-
 from test_chat_stream import _patch_search, _setup_session
 
 FILLER = " ".join(f"detail{i}" for i in range(110))  # ~110+ tokens per answer
 
 
 def _ex(i: int, *, minutes: int | None = None) -> cs.Exchange:
-    at = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc) + dt.timedelta(minutes=minutes if minutes is not None else i)
+    at = dt.datetime(2026, 1, 1, tzinfo=dt.UTC) + dt.timedelta(minutes=minutes if minutes is not None else i)
     return cs.Exchange(f"question {i}", f"answer {i} {FILLER}", at)
 
 
@@ -48,13 +47,13 @@ def test_oldest_exchanges_are_folded_down_to_half_the_threshold():
 
 
 def test_the_newest_exchange_is_never_folded():
-    huge = cs.Exchange("q", "a " * 5000, dt.datetime.now(dt.timezone.utc))
+    huge = cs.Exchange("q", "a " * 5000, dt.datetime.now(dt.UTC))
     assert cs.exchanges_to_fold([huge], context_window=2048, reserve_for_answer=256) == 0
     assert cs.exchanges_to_fold([huge, huge], context_window=2048, reserve_for_answer=256) == 1
 
 
 def test_exchanges_after_skips_covered_and_unanswered_messages():
-    t0 = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
+    t0 = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
 
     class M:
         def __init__(self, minute, role, content):
@@ -263,7 +262,7 @@ async def test_a_concurrent_update_is_not_overwritten(chat):
         finally:
             settings.chat_summary_enabled = settings_backup
 
-    newer = dt.datetime.now(dt.timezone.utc)
+    newer = dt.datetime.now(dt.UTC)
 
     class Racing(_FakeModel):
         async def generate(self, messages):

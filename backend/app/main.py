@@ -3,14 +3,14 @@ from __future__ import annotations
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DBAPIError
-from fastapi.middleware.cors import CORSMiddleware
 
-from backend.app.core.encryption import SecretUnavailable
 from backend.app.api.router import api_router
 from backend.app.api.v1.health import router as health_router
 from backend.app.core.config import settings
+from backend.app.core.encryption import SecretUnavailable
 from backend.app.core.logging import configure_logging
 from backend.app.core.middleware import RequestContextMiddleware
 from backend.app.core.rate_limit import setup_rate_limiting

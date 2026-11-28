@@ -1,19 +1,18 @@
 from __future__ import annotations
 
 import uuid
-
-from fastapi import APIRouter, Depends, Header, HTTPException
+from datetime import UTC
 from typing import Literal
 
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.api_keys import generate_api_key, hash_api_key
-from backend.app.core.config import settings
 from backend.app.core.db import get_db
-from backend.app.core.validation import Name
 from backend.app.core.deps import require_session_user, require_tenant_membership
+from backend.app.core.validation import Name
 from backend.app.models.api_key import APIKey
 
 # Managing keys requires signing in: an API key must not be able to create or revoke keys.
@@ -87,9 +86,9 @@ async def revoke_api_key(
     if k is None:
         raise HTTPException(status_code=404, detail="API key not found")
 
-    from datetime import datetime, timezone
+    from datetime import datetime
 
-    k.revoked_at = datetime.now(timezone.utc)
+    k.revoked_at = datetime.now(UTC)
     await db.commit()
     return {"ok": True}
 

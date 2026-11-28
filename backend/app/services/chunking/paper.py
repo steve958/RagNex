@@ -5,9 +5,8 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from deepdoc.common.token_utils import num_tokens_from_string
-
 from backend.app.services.chunking.general import naive_merge
+from deepdoc.common.token_utils import num_tokens_from_string
 
 
 class PaperChunkConfig(BaseModel):
@@ -35,7 +34,7 @@ def _lines_from_sections(sections: list[str]) -> list[str]:
             continue
         lines.extend(sec.splitlines())
     # Keep non-empty, cleaned.
-    return [l for l in (_clean_line(l) for l in lines) if l]
+    return [cleaned for cleaned in (_clean_line(line) for line in lines) if cleaned]
 
 
 def _extract_title_and_authors(lines: list[str]) -> tuple[str | None, str | None, int]:

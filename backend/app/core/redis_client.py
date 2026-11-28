@@ -6,7 +6,6 @@ import redis.asyncio as redis
 
 from backend.app.core.config import settings
 
-
 _clients_by_loop: dict[int, redis.Redis] = {}
 
 

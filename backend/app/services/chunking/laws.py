@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Any, Iterable
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -80,10 +81,10 @@ def remove_contents_table(lines: list[str]) -> list[str]:
         "目录",
     )
 
-    lower = [l.lower() for l in lines]
+    lower = [line.lower() for line in lines]
     start = None
-    for i, l in enumerate(lower[:200]):
-        if any(m in l for m in markers):
+    for i, line in enumerate(lower[:200]):
+        if any(m in line for m in markers):
             start = i
             break
 
@@ -110,13 +111,13 @@ class Node:
     title: str
     depth: int
     content_lines: list[str] = field(default_factory=list)
-    children: list["Node"] = field(default_factory=list)
+    children: list[Node] = field(default_factory=list)
 
     def add_text(self, line: str) -> None:
         if line.strip():
             self.content_lines.append(line.strip())
 
-    def add_child(self, child: "Node") -> None:
+    def add_child(self, child: Node) -> None:
         self.children.append(child)
 
 
@@ -126,8 +127,8 @@ def _iter_lines(sections: Iterable[str]) -> list[str]:
         if not sec:
             continue
         # keep original line boundaries
-        lines.extend([l for l in str(sec).splitlines()])
-    return [l for l in (l.rstrip() for l in lines) if l.strip()]
+        lines.extend(str(sec).splitlines())
+    return [line.rstrip() for line in lines if line.strip()]
 
 
 def _build_tree(lines: list[str], max_depth: int) -> Node:

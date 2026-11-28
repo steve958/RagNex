@@ -4,8 +4,8 @@ import logging
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
 import anyio
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr, model_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +15,6 @@ from backend.app.core.deps import require_session_user
 from backend.app.core.validation import Name
 from backend.app.models.tenant import Tenant
 from backend.app.models.user import TenantMembership, User
-from backend.app.services.opensearch import OpenSearchService
 from backend.app.services.model_settings import (
     EmbeddingOverrides,
     LLMOverrides,
@@ -25,6 +24,7 @@ from backend.app.services.model_settings import (
     merge_llm_update,
     settings_view,
 )
+from backend.app.services.opensearch import OpenSearchService
 from backend.app.tasks.purge import enqueue_workspace_purge
 
 logger = logging.getLogger(__name__)
@@ -164,7 +164,7 @@ class AddMemberRequest(BaseModel):
     role: Role = "member"
 
     @model_validator(mode="after")
-    def _one_way_to_name_the_user(self) -> "AddMemberRequest":
+    def _one_way_to_name_the_user(self) -> AddMemberRequest:
         if (self.user_id is None) == (self.email is None):
             raise ValueError("Give either user_id or email")
         return self
@@ -345,9 +345,9 @@ async def update_model_settings(
                 db, tenant.id, tenant.embedding_config or {}, req.embedding
             )
     except SettingsConflict as e:
-        raise HTTPException(status_code=409, detail=str(e))
+        raise HTTPException(status_code=409, detail=str(e)) from e
     except SettingsError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
     await db.commit()
     await db.refresh(tenant)

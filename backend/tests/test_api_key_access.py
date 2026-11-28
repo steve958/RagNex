@@ -19,7 +19,7 @@ class Setup:
     def __init__(self, http: httpx.AsyncClient):
         self.http = http
 
-    async def build(self) -> "Setup":
+    async def build(self) -> Setup:
         r = await self.http.post(
             "/api/v1/auth/register", json={"email": f"key_{uuid.uuid4().hex}@example.com", "password": "test-password-1"}
         )

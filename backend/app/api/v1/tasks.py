@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from celery.result import AsyncResult
 from fastapi import APIRouter, Depends, HTTPException
@@ -17,7 +17,7 @@ class TaskStatusResponse(BaseModel):
     state: str
     ready: bool
     successful: bool
-    result: Optional[Any] = None
+    result: Any | None = None
 
 
 def _json_safe(value: Any) -> Any:

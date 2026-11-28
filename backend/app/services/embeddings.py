@@ -13,7 +13,6 @@ from backend.app.core.config import settings
 from backend.app.core.http import tls_context
 from backend.app.services.cache import CacheService
 
-
 EmbeddingProviderName = Literal["ollama", "vllm", "openai"]
 
 

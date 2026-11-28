@@ -15,7 +15,6 @@ from backend.app.services.opensearch import OpenSearchService
 from backend.app.services.storage import StorageService
 from backend.app.services.workspace_purge import orphaned_workspaces
 from backend.app.tasks.purge import _purge_workspace, purge_workspace
-
 from test_deletion import Api, _with_api
 from test_deletion import pipeline as _pipeline  # noqa: F401 - a fixture
 from test_e2e_pipeline import SOLAR_DOC, _stack_available

@@ -10,12 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.core.config import settings
 from backend.app.core.db import get_db
 from backend.app.core.deps import get_current_user
-from backend.app.core.validation import NewPassword, Password
+from backend.app.core.rate_limit import limiter
 from backend.app.core.security import PasswordHasher, TokenService
+from backend.app.core.validation import NewPassword, Password
 from backend.app.models.user import User
 from backend.app.services.accounts import AccountError, create_account, registration_allows
-
-from backend.app.core.rate_limit import limiter
 
 router = APIRouter()
 
@@ -103,7 +102,7 @@ async def refresh(request: Request, req: RefreshRequest) -> TokenResponse:
     try:
         payload = token_service.verify_token(req.refresh_token, expected_type="refresh")
     except ValueError:
-        raise HTTPException(status_code=401, detail="Invalid token")
+        raise HTTPException(status_code=401, detail="Invalid token") from None
     access = token_service.create_access_token(user_id=payload.user_id)
     refresh_tok = token_service.create_refresh_token(user_id=payload.user_id)
     return TokenResponse(access_token=access, refresh_token=refresh_tok)

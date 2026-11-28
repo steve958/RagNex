@@ -21,7 +21,7 @@ class User:
     def __init__(self, http: httpx.AsyncClient):
         self.http = http
 
-    async def register(self) -> "User":
+    async def register(self) -> User:
         r = await self.http.post(
             "/api/v1/auth/register", json={"email": f"tm_{uuid.uuid4().hex}@example.com", "password": PASSWORD}
         )

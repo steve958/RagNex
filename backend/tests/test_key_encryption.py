@@ -19,7 +19,6 @@ from backend.app.core.config import Settings, settings
 from backend.app.core.db import get_engine
 from backend.app.models.tenant import Tenant
 from backend.app.services import model_settings, stored_secrets
-
 from test_model_settings import SECRET, Client, api  # noqa: F401 (api is a fixture)
 
 
@@ -33,7 +32,7 @@ async def keys(monkeypatch):
 
     Keys saved meanwhile are encrypted under throwaway keys, so afterwards they're removed:
     left in the shared dev database they'd stay unreadable for good."""
-    started = dt.datetime.now(dt.timezone.utc)
+    started = dt.datetime.now(dt.UTC)
 
     def use(current: str, previous: list[str] | None = None) -> None:
         monkeypatch.setattr(settings, "ragnex_encryption_key", current)

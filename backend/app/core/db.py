@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import asyncio
-
 from collections.abc import AsyncGenerator
 
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
 from backend.app.core.config import settings
-
 
 _ENGINES_BY_LOOP: dict[int, AsyncEngine] = {}
 
@@ -27,7 +30,7 @@ def get_engine() -> AsyncEngine:
     return eng
 
 
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
+async def get_db() -> AsyncGenerator[AsyncSession]:
     engine = get_engine()
     SessionLocal: async_sessionmaker[AsyncSession] = async_sessionmaker(engine, expire_on_commit=False)
     async with SessionLocal() as session:

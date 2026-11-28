@@ -16,8 +16,8 @@ from pydantic import AfterValidator, StringConstraints
 # C0 controls except tab, newline and carriage return (allowed in longer text), plus DEL.
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 # Bidirectional overrides/isolates and zero-width marks: they can make a name display as
-# something else (e.g. "invoice‮fdp.exe" shows as "invoiceexe.pdf").
-_INVISIBLE_FORMATTING = re.compile(r"[​-‏‪-‮⁦-⁩﻿]")
+# something else (e.g. "invoice\u202efdp.exe" shows as "invoiceexe.pdf").
+_INVISIBLE_FORMATTING = re.compile("[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
 
 
 def _no_control_chars(value: str) -> str:

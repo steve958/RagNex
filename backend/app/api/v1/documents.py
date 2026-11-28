@@ -3,7 +3,6 @@ from __future__ import annotations
 import datetime as dt
 import os
 import uuid
-
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
@@ -16,9 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.core.config import settings
 from backend.app.core.db import get_db
 from backend.app.core.deps import require_tenant_membership
+from backend.app.core.validation import safe_filename
 from backend.app.models.document import Document
 from backend.app.models.knowledge_base import KnowledgeBase
-from backend.app.core.validation import safe_filename
 from backend.app.services.parsing import SUPPORTED_EXTENSIONS
 from backend.app.services.storage import StorageService
 from backend.app.tasks.parsing import parse_document
@@ -260,9 +259,9 @@ async def upload_document(
     try:
         object_key = await storage.upload_file(tenant_id, file)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Upload failed: {type(e).__name__}")
+        raise HTTPException(status_code=500, detail=f"Upload failed: {type(e).__name__}") from e
 
     doc.storage_key = object_key
     await db.commit()
@@ -312,7 +311,7 @@ async def delete_document(
 
     import datetime as _dt
 
-    doc.deleted_at = _dt.datetime.now(tz=_dt.timezone.utc)
+    doc.deleted_at = _dt.datetime.now(tz=_dt.UTC)
     await db.commit()
     enqueue_purges(tenant_id, [doc.id])
     return {"ok": True}
@@ -336,7 +335,7 @@ async def _reprocess_blocker(doc: Document, tenant_id: uuid.UUID) -> str | None:
     """Why this document can't be reprocessed right now, or None if it can."""
     if doc.status in _IN_PROGRESS:
         updated = doc.updated_at or doc.created_at
-        if updated is not None and dt.datetime.now(dt.timezone.utc) - updated < REPROCESS_STALE_AFTER:
+        if updated is not None and dt.datetime.now(dt.UTC) - updated < REPROCESS_STALE_AFTER:
             return "The document is already being processed."
     if not doc.storage_key or not await StorageService().file_exists(tenant_id, doc.storage_key):
         return "The original file is no longer stored. Upload the document again."

@@ -5,6 +5,7 @@ import os
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
+
 import anyio
 from fastapi import UploadFile
 from minio import Minio
@@ -13,7 +14,6 @@ from minio.error import S3Error
 from backend.app.core.config import settings
 from backend.app.core.validation import safe_filename
 from backend.app.services.parsing import SUPPORTED_EXTENSIONS
-
 
 # Only formats the parser handles (single source of truth in services/parsing.py).
 DEFAULT_ALLOWED_EXTENSIONS = SUPPORTED_EXTENSIONS
