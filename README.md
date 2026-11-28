@@ -52,7 +52,8 @@ The following are explicitly out of scope for this project:
 - [Deployment](docs/deployment.md), [configuration reference](docs/configuration.md) and
   [performance](docs/performance.md) (what limits speed, measurements, load testing)
 - For developers: [architecture](docs/architecture.md), [development](docs/development.md)
-  (setup, tests, debugging, releases), [extending RagNex](docs/extending.md), and
+  (setup, tests, debugging, releases), [manual testing](docs/manual-testing.md) (a
+  checklist for the web app), [extending RagNex](docs/extending.md), and
   [contributing](CONTRIBUTING.md)
 
 ## Project status

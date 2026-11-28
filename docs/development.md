@@ -58,6 +58,8 @@ cd frontend && npm run build              # type check + production build
   `docker compose -f docker-compose.dev.yml down -v` if it bothers you.
 - **Coverage**: `python -m pytest --cov` (backend), `npm test -- --run --coverage`
   (frontend).
+- **Manual testing**: [manual-testing.md](manual-testing.md) is a checklist for trying the
+  web app against real models, before a release or after a change to the UI.
 - **Load testing**: `loadtest/locustfile.py`; how to run it and the results so far are in
   [performance.md](performance.md#running-the-load-test).
 - **Docs are tested too**: `tests/test_docs.py` checks that every setting appears in
