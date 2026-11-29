@@ -134,9 +134,131 @@ jobs:
       - run: npm test -- --run --coverage
       - run: npm run build
 
+  # The web app in a real browser against the real API, worker and data stores
+  # (frontend/e2e). The component tests can't see the app as a whole: it once didn't start
+  # at all, with every test green. The models are loadtest/fake_llm.py.
+  browser:
+    name: Browser test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: ragnex
+          POSTGRES_PASSWORD: ragnex
+          POSTGRES_DB: ragnex
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ragnex -d ragnex"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      opensearch:
+        image: opensearchproject/opensearch:2
+        env:
+          discovery.type: single-node
+          plugins.security.disabled: "true"
+          OPENSEARCH_INITIAL_ADMIN_PASSWORD: Ragnex-Ci-7f3k-Pass!
+          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+        ports: ["9200:9200"]
+        options: >-
+          --health-cmd "curl -fsS http://localhost:9200/_cluster/health || exit 1"
+          --health-interval 10s --health-timeout 5s --health-retries 30
+    env:
+      DATABASE_URL: postgresql+asyncpg://ragnex:ragnex@localhost:5432/ragnex
+      REDIS_URL: redis://localhost:6379/0
+      OPENSEARCH_URL: http://localhost:9200
+      S3_ENDPOINT_URL: http://localhost:9000
+      S3_ACCESS_KEY: minioadmin
+      S3_SECRET_KEY: minioadmin
+      LLM_PROVIDER: vllm
+      LLM_MODEL: fake
+      EMBEDDING_PROVIDER: vllm
+      EMBEDDING_MODEL: fake
+      VLLM_BASE_URL: http://localhost:8099/v1
+      LOGS: ${{ github.workspace }}/browser-test-logs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start MinIO
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin \
+            cgr.dev/chainguard/minio@sha256:b288eaa709ba2f799a39e9a8ceda71a08fabf90109b12c90badba9afff29485c \
+            server /data
+          for _ in $(seq 1 30); do
+            curl -fsS http://localhost:9000/minio/health/live && exit 0
+            sleep 2
+          done
+          docker logs minio
+          exit 1
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          (cd backend && uv sync --locked --extra deepdoc)
+          (cd frontend && npm ci && npx playwright install --with-deps chromium)
+
+      # Throwaway secrets for this run only.
+      - name: Generate secrets
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "RAGNEX_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
+      - name: Build the web app
+        working-directory: frontend
+        run: npm run build
+
+      # Everything runs from the repository root, as in development (docs/development.md).
+      - name: Start RagNex
+        run: |
+          mkdir -p "$LOGS"
+          PY="uv run --project backend --no-sync"
+          $PY alembic -c backend/alembic.ini upgrade head
+          nohup $PY python loadtest/fake_llm.py --first-token-ms 50 --token-ms 5 > "$LOGS/models.log" 2>&1 &
+          nohup $PY python -m uvicorn backend.app.main:create_app --factory --port 8000 > "$LOGS/api.log" 2>&1 &
+          nohup $PY celery -A backend.app.core.celery_app.celery_app worker \
+            -Q default,parsing,embedding,indexing --concurrency 2 --loglevel=info > "$LOGS/worker.log" 2>&1 &
+          # vite preview serves the build and forwards /api to the API, like nginx in production.
+          (cd frontend && nohup npx vite preview --port 5173 --strictPort > "$LOGS/web.log" 2>&1 &)
+          for url in http://localhost:8099/docs http://localhost:8000/health/ready http://localhost:5173/; do
+            for _ in $(seq 1 60); do curl -fsS -o /dev/null "$url" && break; sleep 2; done
+            curl -fsS -o /dev/null "$url" || { echo "not up: $url"; exit 1; }
+          done
+
+      - name: Browser test
+        working-directory: frontend
+        run: npm run e2e
+        env:
+          E2E_BASE_URL: http://localhost:5173
+
+      - name: Logs
+        if: failure()
+        run: |
+          for f in "$LOGS"/*.log; do echo "::group::$f"; tail -n 200 "$f"; echo "::endgroup::"; done
+
   images:
     name: Publish ${{ matrix.image }} image
-    needs: [backend, frontend]
+    needs: [backend, frontend, browser]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45

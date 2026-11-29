@@ -60,6 +60,33 @@ cd frontend && npm run build              # type check + production build
   (frontend).
 - **Manual testing**: [manual-testing.md](manual-testing.md) is a checklist for trying the
   web app against real models, before a release or after a change to the UI.
+
+### Browser test
+
+`frontend/e2e/` drives Chromium through the web app with
+[Playwright](https://playwright.dev): register, create a knowledge base, upload, wait
+until it's indexed, ask in a chat, open a citation. It runs against a running RagNex (web
+app, API, worker, data stores) and starts nothing itself. CI runs it in the "Browser
+test" job, with `loadtest/fake_llm.py` as both models.
+
+To run it locally, start RagNex with the stand-in models, so it doesn't wait on a real
+chat model:
+
+```bash
+python loadtest/fake_llm.py --first-token-ms 50 --token-ms 5
+# then start the API and the worker with these set (in .env or the environment):
+#   LLM_PROVIDER=vllm  LLM_MODEL=fake  EMBEDDING_PROVIDER=vllm  EMBEDDING_MODEL=fake
+#   VLLM_BASE_URL=http://localhost:8099/v1
+cd frontend && npx playwright install chromium   # once
+cd frontend && npm run e2e                       # E2E_BASE_URL: default http://localhost:5173
+```
+
+The stand-in embeddings have a different meaning from your real model's, so don't point a
+database with documents indexed by a real model at them: use a separate database
+(`DATABASE_URL`) and Redis database (`REDIS_URL=redis://localhost:6379/5`, which also
+keeps your worker from taking the test's tasks). On a failure, Playwright saves a
+screenshot and a trace in `frontend/test-results/`; open the trace with
+`npx playwright show-trace <path>`.
 - **Load testing**: `loadtest/locustfile.py`; how to run it and the results so far are in
   [performance.md](performance.md#running-the-load-test).
 - **Docs are tested too**: `tests/test_docs.py` checks that every setting appears in
@@ -90,8 +117,8 @@ cd frontend && npm run build              # type check + production build
 
 - Work on a branch and open a pull request against `master`. CI
   (`.github/workflows/ci.yml`) lints the Python code, runs the backend tests against real
-  data stores, the DeepDoc tests, and the frontend tests and build; merge only when it's
-  green.
+  data stores, the DeepDoc tests, the frontend tests and build, and the browser test;
+  merge only when it's green.
 - **Commit messages**: a short summary line in the imperative ("Add re-ranking of search
   results"), then a body saying what changed and why, and what was found along the way.
   The history has many examples.
