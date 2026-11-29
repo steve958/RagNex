@@ -66,24 +66,18 @@ If you want to see what’s planned and what’s already done:
 
 ## Getting started
 
-### Models
-RagNex needs an LLM and an embedding model. The default is [Ollama](https://ollama.com)
-on the same machine:
+### Run it with Docker
+
+All you need is Docker. From the repository root:
 
 ```bash
-ollama pull llama3      # chat model (LLM_MODEL)
-ollama pull bge-m3      # embedding model (EMBEDDING_MODEL, 1024 dimensions)
-```
-
-OpenAI-compatible endpoints (OpenAI, vLLM) work too, and answers can come from Anthropic's
-Claude models; see [docs/configuration.md](docs/configuration.md#models).
-
-### Run it with Docker (production-style)
-
-```bash
-cp .env.prod.example .env.prod          # fill in the five required secrets
+scripts/init-env.sh        # creates .env.prod with generated secrets (Windows: in Git Bash)
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 ```
+
+The first start builds the images and downloads the models into the bundled Ollama
+(`llama3` and `bge-m3`, about 6 GB), so it takes a while; `docker compose ... logs -f
+ollama-pull` shows the download.
 
 Open http://localhost:8080 (or `RAGNEX_HTTP_PORT`). This starts:
 
@@ -94,9 +88,18 @@ Open http://localhost:8080 (or `RAGNEX_HTTP_PORT`). This starts:
 | `worker` | Celery worker: parses, embeds and indexes uploads; purges deleted documents |
 | `migrate` | applies database migrations once, then exits; `api` and `worker` wait for it |
 | `postgres`, `redis`, `opensearch`, `minio` | data stores, internal network only |
+| `ollama` | serves the chat and embedding models (the `ollama` profile, on in `.env.prod`) |
+| `ollama-pull` | downloads the configured models, then exits; `api` and `worker` wait for it |
 
 Images: `docker/backend.Dockerfile` (API, worker and migrations share one image; the
 command picks the role: `api`, `worker` or `migrate`) and `docker/frontend.Dockerfile`.
+
+**Models.** The bundled Ollama runs on the CPU: fine for trying RagNex, slow for real use
+(even a small model such as `gemma2:2b` takes about a minute per answer). Faster options:
+enable the GPU for it in `docker-compose.prod.yml` (NVIDIA); use Ollama installed on the
+machine itself (best on a Mac, where Docker has no GPU), as described in `.env.prod`; or
+use OpenAI, vLLM or Anthropic's Claude models
+([docs/configuration.md](docs/configuration.md#models)).
 
 Before exposing it beyond your machine, follow [docs/deployment.md](docs/deployment.md): TLS,
 secrets and their rotation, backups, and a go-live checklist. Every setting is described in

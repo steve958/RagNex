@@ -7,7 +7,9 @@
 # API, so the browser uses one origin. Postgres, Redis, OpenSearch, MinIO and the API are
 # reachable only on the internal network.
 #
-# The LLM and embedding model run outside this stack (default: Ollama on the Docker host).
+# Models: the "ollama" profile runs Ollama in this stack and pulls LLM_MODEL and
+# EMBEDDING_MODEL on start (COMPOSE_PROFILES=ollama in .env.prod, as in the example).
+# Without it, the models run elsewhere: Ollama on the Docker host, OpenAI, Anthropic or vLLM.
 
 name: ragnex
 
@@ -167,6 +169,10 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      # Only with the "ollama" profile; otherwise ignored.
+      ollama-pull:
+        condition: service_completed_successfully
+        required: false
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
       interval: 10s
@@ -190,6 +196,10 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      # Only with the "ollama" profile; otherwise ignored.
+      ollama-pull:
+        condition: service_completed_successfully
+        required: false
 
   # Optional re-ranker: Hugging Face Text Embeddings Inference serving a cross-encoder.
   # Started only with the "rerank" profile:
@@ -209,6 +219,52 @@ services:
       - "4096"
     volumes:
       - rerankerdata:/data
+
+  # Optional Ollama serving the models, started with the "ollama" profile (COMPOSE_PROFILES=ollama)
+  # and used with OLLAMA_BASE_URL=http://ollama:11434. CPU only as written; for an NVIDIA
+  # GPU, uncomment the deploy section (needs the NVIDIA Container Toolkit). On macOS, Docker
+  # has no GPU access: Ollama installed on the Mac itself is much faster.
+  ollama:
+    image: ollama/ollama:0.40.19
+    profiles: ["ollama"]
+    restart: unless-stopped
+    volumes:
+      - ollamadata:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # Pulls the configured Ollama models into the ollama service, then exits; the API and
+  # worker wait for it. The first start downloads several GB (llama3 is 4.7 GB); later
+  # starts only check the models are there. A model on another provider is skipped.
+  ollama-pull:
+    image: ollama/ollama:0.40.19
+    profiles: ["ollama"]
+    restart: "no"
+    environment:
+      OLLAMA_HOST: ollama:11434
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_MODEL: ${LLM_MODEL:-llama3}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        if [ "$$LLM_PROVIDER" = ollama ]; then ollama pull "$$LLM_MODEL"; fi
+        if [ "$$EMBEDDING_PROVIDER" = ollama ]; then ollama pull "$$EMBEDDING_MODEL"; fi
+    depends_on:
+      ollama:
+        condition: service_healthy
 
   frontend:
     image: ${RAGNEX_IMAGE_PREFIX:-}ragnex-frontend:${RAGNEX_VERSION:-latest}
@@ -235,6 +291,7 @@ services:
       retries: 5
 
 volumes:
+  ollamadata:
   rerankerdata:
   pgdata:
   redisdata:
