@@ -13,7 +13,7 @@ Its error is shown in the document list, under the file name. Then:
 
 | Error mentions | Cause | Fix |
 |---|---|---|
-| `HTTPStatusError` and `/api/embeddings`, or `ConnectError` | The embedding model isn't available: not downloaded, or its server is down. | **(admin)** For Ollama: `ollama pull bge-m3` (or the model in `EMBEDDING_MODEL`), and check `OLLAMA_BASE_URL`. Then **Reprocess**. |
+| `HTTPStatusError` and `/api/embeddings`, or `ConnectError` | The embedding model isn't available: not downloaded, or its server is down. | **(admin)** For Ollama: `ollama pull bge-m3` (or the model in `EMBEDDING_MODEL`), and check `OLLAMA_BASE_URL`; with the bundled Ollama, check that `ollama-pull` succeeded (`docker compose ... logs ollama-pull`). Then **Reprocess**. |
 | `can't be decrypted` | The workspace's stored model API key can't be read since the server's encryption key changed. | A workspace owner enters the key again in **Settings**, then **Reprocess**. |
 | Anything else | | **Reprocess** once. If it fails again, **(admin)** check the worker log: `docker compose logs worker`. |
 
@@ -83,7 +83,7 @@ model, and says what the model server answered, for example:
 
 | The message ends with | Meaning | Fix |
 |---|---|---|
-| `HTTP 404: model 'llama3' not found` | The model isn't installed on the model server. | **(admin)** `ollama pull llama3` (or set `LLM_MODEL` to a model you have), or pick another model in **Settings → LLM**. |
+| `HTTP 404: model 'llama3' not found` | The model isn't installed on the model server. | **(admin)** `ollama pull llama3` (or set `LLM_MODEL` to a model you have; the bundled Ollama pulls it on `up -d`), or pick another model in **Settings → LLM**. |
 | `HTTP 401` (e.g. `Incorrect API key provided`) | The provider rejected the API key. | Enter a valid key in **Settings → LLM** (owners), or **(admin)** set the server's key. |
 | `HTTP 429` or `HTTP 529`, `overloaded` | The provider is rate limiting you or overloaded. | Wait and ask again. |
 | `couldn't connect to the model server` | Nothing answers at the configured address. | **(admin)** Start the model server; check `OLLAMA_BASE_URL` (or the OpenAI or vLLM settings). |

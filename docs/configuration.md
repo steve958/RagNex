@@ -36,7 +36,7 @@ within the limits described under [Workspace model overrides](#workspace-model-o
 | Variable | Default | Prod compose | Notes |
 |---|---|---|---|
 | `LLM_PROVIDER` | `ollama` | yes | `ollama`, `openai`, `vllm` or `anthropic`. `openai` works with any OpenAI-compatible API (for example DeepSeek, with `OPENAI_BASE_URL` set to its endpoint). For `anthropic`, see [Claude models](#claude-models). |
-| `LLM_MODEL` | `llama3` | yes | Model name as the provider knows it. For Ollama, pull it first (`ollama pull llama3`). |
+| `LLM_MODEL` | `llama3` | yes | Model name as the provider knows it. For Ollama, pull it first (`ollama pull llama3`); the stack's bundled Ollama pulls it on start. |
 | `LLM_CONTEXT_WINDOW` | `8192` | yes | The model's total context size in tokens (prompt plus answer). Chat prompts are trimmed to fit, so **set this to the model's real context size**. Too high and long chats fail; too low and answers use less of your documents than they could. |
 | `LLM_MAX_TOKENS` | `2048` | yes | Most tokens an answer may use. This much of the context window is kept free for the answer. |
 | `LLM_TEMPERATURE` | `0.2` | yes | 0 to 2. Low values keep answers close to the documents. |
@@ -47,7 +47,7 @@ within the limits described under [Workspace model overrides](#workspace-model-o
 | `EMBEDDING_BATCH_SIZE` | `32` | yes | Texts sent per embedding request (OpenAI-compatible providers; Ollama gets one text per request). |
 | `EMBEDDING_RPS` | `5` | yes | Embedding requests per second for each document being indexed (so up to `WORKER_CONCURRENCY` times this in total). `0` means no limit. Lower it if a hosted provider rate-limits you. With Ollama each request is one chunk, so the default allows 5 chunks a second per document: raise it if your model is faster than that, as on a GPU ([performance](performance.md#indexing)). |
 | `EMBEDDING_CACHE_TTL_S` | `86400` | no | How long computed vectors are cached in Redis, in seconds. |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | yes (default `http://host.docker.internal:11434`) | Ollama server. In Docker, `host.docker.internal` is the host machine. |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | yes (default `http://host.docker.internal:11434`) | Ollama server. `.env.prod.example` sets `http://ollama:11434`, the stack's bundled Ollama ([deployment.md](deployment.md#models-in-the-stack)); in Docker, `host.docker.internal` is the host machine. |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | yes | Endpoint for the `openai` provider. |
 | `OPENAI_API_KEY` | empty | yes | Key for the `openai` provider. Never sent to vLLM servers. |
 | `VLLM_BASE_URL` | empty | yes | Endpoint for the `vllm` provider (OpenAI-compatible, e.g. `http://gpu-box:8000/v1`). Required when a provider is `vllm`. The server has no vLLM key setting: use a vLLM server that doesn't require one, or have the workspace owner set a key in Settings. |

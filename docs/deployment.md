@@ -31,6 +31,11 @@ means every workspace owner has to enter their keys again.
 
 ### Generating them
 
+`scripts/init-env.sh` creates `.env.prod` from `.env.prod.example` with all of them
+generated, in the forms below, and makes it readable only by you. It refuses to overwrite an
+existing `.env.prod`: new secrets there would lock the stack out of its own data. To
+generate them yourself:
+
 ```bash
 openssl rand -hex 32    # JWT_SECRET (at least 32 bytes; the backend refuses weaker values)
 openssl rand -base64 32 # RAGNEX_ENCRYPTION_KEY (exactly 32 bytes, base64)
@@ -211,6 +216,30 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod exec api   python
 (`openssl rand -base64 32`). Compose refuses to start without it, and the upgrade encrypts
 the workspace model API keys already stored.
 
+## Models in the stack
+
+By default (`COMPOSE_PROFILES=ollama` in `.env.prod`), the stack runs its own Ollama:
+
+| Service | Role |
+|---|---|
+| `ollama` | serves the chat and embedding models; they're kept in the `ollamadata` volume |
+| `ollama-pull` | on every start, pulls `LLM_MODEL` and `EMBEDDING_MODEL` (when their provider is `ollama`), then exits; the API and worker wait for it |
+
+The first start downloads the models (`llama3` 4.7 GB, `bge-m3` 1.2 GB); later starts
+only check them. To change model, edit `LLM_MODEL` and run `up -d` again: `ollama-pull`
+fetches the new one. Old models stay in the volume until you remove them
+(`docker compose ... exec ollama ollama rm llama3`).
+
+It runs on the CPU, which is slow for chat models. To use an NVIDIA GPU, install the NVIDIA
+Container Toolkit and uncomment the `deploy` section of the `ollama` service. On a Mac,
+Docker has no access to the GPU; install Ollama on the Mac instead.
+
+To use models outside the stack, remove `COMPOSE_PROFILES=ollama` (or the `ollama` entry
+from it) and point the settings at them: `OLLAMA_BASE_URL=http://host.docker.internal:11434`
+for Ollama on the Docker host, or the OpenAI, vLLM or Anthropic settings
+([configuration.md](configuration.md#models)). The `ollama` and `ollama-pull` services are
+then left out, and the API and worker don't wait for them.
+
 ## Re-ranking
 
 Optional, and off by default. A re-ranker re-scores the best search candidates for each
@@ -226,13 +255,15 @@ model (it matches questions and passages across languages too).
 RERANK_PROVIDER=tei
 RERANK_BASE_URL=http://reranker
 
-docker compose -f docker-compose.prod.yml --env-file .env.prod --profile rerank up -d
+# and add rerank to the profiles, e.g. COMPOSE_PROFILES=ollama,rerank
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
 ```
 
 On first start it downloads the model (about 500 MB). Measured on 8 CPU cores: about 2.5 GB
 of memory, and about 3 seconds per question to re-score the default 15 candidates (8 seconds
-for 30), which is added before the answer starts. Keep `--profile rerank` on later `up` and
-`pull` commands, or the service is left out.
+for 30), which is added before the answer starts. With `COMPOSE_PROFILES` in `.env.prod`,
+later `up` and `pull` commands include it; if you used `--profile rerank` instead, keep it
+on those commands, or the service is left out.
 
 Larger re-rankers are more accurate but need a GPU: `BAAI/bge-reranker-v2-m3` took over a
 minute per question on the same CPU. With a GPU, run TEI's GPU image (or vLLM) with that
@@ -273,10 +304,11 @@ To publish a release: `git tag v1.2.3 && git push origin v1.2.3`.
 **Before the first start**
 
 - [ ] A copy of `RAGNEX_ENCRYPTION_KEY` kept somewhere safe, apart from database backups.
-- [ ] `.env.prod` created from `.env.prod.example`, with generated secrets (see
-      [Generating them](#generating-them)), and `chmod 600`.
-- [ ] Models available where `OLLAMA_BASE_URL` (or the OpenAI or vLLM settings) point:
-      `ollama pull llama3` and `ollama pull bge-m3`, or your chosen models.
+- [ ] `.env.prod` created with `scripts/init-env.sh`, or from `.env.prod.example` with
+      generated secrets (see [Generating them](#generating-them)) and `chmod 600`.
+- [ ] Models: with the bundled Ollama, enough disk for them and the GPU enabled if you
+      have one ([Models in the stack](#models-in-the-stack)); otherwise, the models
+      available where `OLLAMA_BASE_URL` (or the OpenAI or vLLM settings) point.
 - [ ] `EMBEDDING_DIMENSION` matches the embedding model. This is hard to change later.
 - [ ] `LLM_CONTEXT_WINDOW` set to the chat model's real context size.
 - [ ] `TENANT_MODEL_BASE_URLS` lists only endpoints you trust, or is left empty.
