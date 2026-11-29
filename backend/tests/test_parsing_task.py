@@ -16,7 +16,7 @@ from backend.app.tasks.parsing import parse_document
 
 
 @pytest.mark.asyncio
-async def test_parsing_task_updates_document_and_status_api(monkeypatch):
+async def test_parsing_task_updates_document_and_status_api(monkeypatch, queued_tasks):
     app = create_app()
     transport = httpx.ASGITransport(app=app)
 
@@ -72,6 +72,9 @@ async def test_parsing_task_updates_document_and_status_api(monkeypatch):
 
         # Run task in a background thread so it can use asyncio.run internally.
         await anyio.to_thread.run_sync(lambda: parse_document.run(str(doc_id), str(tenant_id), {}))
+        # Parsing queues indexing; conftest records it instead of sending it to Redis, where
+        # a running dev worker would index the document before the checks below.
+        assert queued_tasks == [("backend.app.tasks.indexing.index_document", [str(doc_id), str(tenant_id)], None)]
 
         async with Session() as db:
             row = (

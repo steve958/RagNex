@@ -66,3 +66,18 @@ async def test_pending_task_shows_only_its_state(monkeypatch):
     r = await _get(monkeypatch, DummyResult("PENDING"))
     assert r.status_code == 200
     assert r.json() == {"id": "abc", "state": "PENDING", "ready": False, "successful": False, "result": None}
+
+
+def test_tests_never_send_tasks_to_the_broker(monkeypatch, queued_tasks):
+    """conftest's queued_tasks: a task queued in a test is recorded, not sent to Redis,
+    where the developer's worker would run it against the shared dev database."""
+    from backend.app.core.celery_app import celery_app
+    from backend.app.tasks.indexing import index_document
+
+    def no_broker(*args, **kwargs):
+        raise AssertionError("a test sent a task to the broker")
+
+    monkeypatch.setattr(celery_app.amqp, "send_task_message", no_broker)
+    result = index_document.apply_async(args=["doc", "tenant"], priority=5)
+    assert result.id
+    assert queued_tasks == [("backend.app.tasks.indexing.index_document", ["doc", "tenant"], None)]
