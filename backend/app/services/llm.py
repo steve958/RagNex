@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Literal
 
+import anthropic
 import httpx
 from pydantic import BaseModel, Field
 
@@ -33,6 +34,77 @@ class LLMRefusal(LLMError):
 class LLMMessage(BaseModel):
     role: Role
     content: str = Field(min_length=1)
+
+
+# A provider's error message is cut to this length for the user.
+_MAX_REASON = 300
+
+
+def _provider_message(body: object) -> str | None:
+    """The error text in a provider's JSON error body: Ollama {"error": "..."}, OpenAI,
+    vLLM and Anthropic {"error": {"message": "..."}}, others {"detail" or "message": "..."}."""
+    if not isinstance(body, dict):
+        return None
+    err = body.get("error")
+    if isinstance(err, str):
+        return err
+    if isinstance(err, dict) and isinstance(err.get("message"), str):
+        return err["message"]
+    for key in ("detail", "message"):
+        if isinstance(body.get(key), str):
+            return body[key]
+    return None
+
+
+def _response_message(resp: httpx.Response) -> str | None:
+    try:
+        text = resp.text
+    except httpx.ResponseNotRead:
+        return None
+    try:
+        message = _provider_message(json.loads(text))
+    except ValueError:
+        # Not JSON: plain text is the message; an HTML error page (a proxy's) says nothing.
+        message = None if text.lstrip().startswith("<") else text
+    return message
+
+
+async def _raise_for_status(resp: httpx.Response) -> None:
+    """raise_for_status for a streamed response: read the body first, since that's where
+    the provider says what's wrong (e.g. "model 'llama3' not found")."""
+    if resp.is_error:
+        await resp.aread()
+        resp.raise_for_status()
+
+
+def describe_llm_error(exc: BaseException, cfg: LLMConfig | None = None) -> str:
+    """What chat shows when generating an answer fails. The provider's own message where
+    there is one (a wrong model name, a bad API key, an overloaded server), so the problem
+    is clear without the server logs. Other exceptions show only their type: their messages
+    can carry internal details."""
+    reason: str = type(exc).__name__
+    message: str | None = None
+    if isinstance(exc, LLMError):
+        reason = str(exc)
+    elif isinstance(exc, httpx.HTTPStatusError):
+        reason = f"the model server answered HTTP {exc.response.status_code}"
+        message = _response_message(exc.response)
+    elif isinstance(exc, anthropic.APIStatusError):
+        reason = f"the model server answered HTTP {exc.status_code}"
+        message = _provider_message(exc.body)
+    elif isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
+        reason = "couldn't connect to the model server"
+    elif isinstance(exc, (httpx.TimeoutException, anthropic.APITimeoutError)):
+        reason = "the model server didn't respond in time"
+    elif isinstance(exc, anthropic.APIConnectionError):
+        reason = "couldn't connect to the model server"
+    if message:
+        message = " ".join(message.split())
+        if len(message) > _MAX_REASON:
+            message = message[:_MAX_REASON] + "…"
+        reason = f"{reason}: {message}"
+    where = f" ({cfg.provider}, model {cfg.model})" if cfg else ""
+    return f"Generation failed{where}: {reason}"
 
 
 class LLMConfig(BaseModel):
@@ -130,7 +202,7 @@ class OllamaLLM(LLMService):
 
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             async with client.stream("POST", url, json=payload) as resp:
-                resp.raise_for_status()
+                await _raise_for_status(resp)
                 async for line in resp.aiter_lines():
                     if not line.strip():
                         continue
@@ -205,7 +277,7 @@ class OpenAICompatibleLLM(LLMService):
 
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             async with client.stream("POST", url, headers=headers, json=payload) as resp:
-                resp.raise_for_status()
+                await _raise_for_status(resp)
                 async for line in resp.aiter_lines():
                     if not line.startswith("data:"):
                         continue  # blank separators, comments, event: lines

@@ -27,6 +27,7 @@ from backend.app.services.llm import (
     LLMResult,
     LLMService,
     create_llm_service,
+    describe_llm_error,
 )
 from backend.app.services.model_settings import load_tenant_llm_config
 from backend.app.services.prompt_budget import build_prompt
@@ -456,6 +457,9 @@ async def send_message(
     except LLMRefusal as e:
         # Not committed, so the question is rolled back too, as with an empty reply.
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from e
+    except Exception as e:  # noqa: BLE001 - any provider failure: say what it was, not a bare 500
+        logger.exception("LLM generation failed for chat session %s", session_id)
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=describe_llm_error(e, llm.cfg)) from e
     if not result.content.strip():
         # Not committed, so the user message is rolled back too and can simply be resent.
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=_EMPTY_REPLY)
@@ -525,7 +529,7 @@ async def _generate_and_save(
             return
         except Exception as exc:  # noqa: BLE001 - surface any provider failure to the client
             logger.exception("LLM streaming failed for chat session %s", session_id)
-            events.put_nowait(("error", {"detail": f"Generation failed: {type(exc).__name__}"}))
+            events.put_nowait(("error", {"detail": describe_llm_error(exc, llm.cfg)}))
             return
 
         content = "".join(parts)

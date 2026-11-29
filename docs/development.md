@@ -54,6 +54,9 @@ cd frontend && npm run build              # type check + production build
 - **The backend suite uses the real data stores** from `docker-compose.dev.yml`, applying
   migrations at the start. Tests that need OpenSearch or MinIO skip when they're down;
   set `RAGNEX_TESTS_REQUIRE_STACK=1` to make that an error instead, as CI does.
+- **Tasks aren't sent to Redis**: a task queued during a test is recorded instead
+  (`queued_tasks` in `tests/conftest.py`), so a worker you have running doesn't pick it up.
+  Tests that run their tasks capture them (the `pipeline` fixture in `tests/test_deletion.py`).
 - **Models are faked**: tests don't call Ollama, OpenAI or Anthropic. Provider tests run
   the real client against a mocked HTTP transport (`tests/test_llm_anthropic.py`,
   `tests/test_rerank.py`).

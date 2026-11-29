@@ -78,10 +78,21 @@ API key was saved. A workspace owner enters the key again under **Settings → L
 
 ### "Generation failed" or "The model returned an empty response"
 
-The chat model couldn't be reached or returned nothing. **(admin)** Check that the model in
-`LLM_MODEL` is available (`ollama pull llama3` for the default) and that `OLLAMA_BASE_URL`
-(or the OpenAI or vLLM settings) is right; the API log has the details:
-`docker compose logs --tail 100 api`. Your question was saved; ask again once it's fixed.
+The chat model couldn't be used or returned nothing. The message names the provider and
+model, and says what the model server answered, for example:
+
+| The message ends with | Meaning | Fix |
+|---|---|---|
+| `HTTP 404: model 'llama3' not found` | The model isn't installed on the model server. | **(admin)** `ollama pull llama3` (or set `LLM_MODEL` to a model you have), or pick another model in **Settings → LLM**. |
+| `HTTP 401` (e.g. `Incorrect API key provided`) | The provider rejected the API key. | Enter a valid key in **Settings → LLM** (owners), or **(admin)** set the server's key. |
+| `HTTP 429` or `HTTP 529`, `overloaded` | The provider is rate limiting you or overloaded. | Wait and ask again. |
+| `couldn't connect to the model server` | Nothing answers at the configured address. | **(admin)** Start the model server; check `OLLAMA_BASE_URL` (or the OpenAI or vLLM settings). |
+| `didn't respond in time` | No output for 120 seconds: the model is loading or the server is overloaded. | Ask again; a smaller model or a GPU helps. |
+
+Other errors show only their type (e.g. `RuntimeError`); the API log has the details:
+`docker compose logs --tail 100 api`. Your question was saved in a streamed chat (the web
+app); ask again once it's fixed. **(admin)** After changing `LLM_*` in `.env`, restart the
+API.
 
 ## Accounts and settings
 

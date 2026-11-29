@@ -37,6 +37,30 @@ def _reset_rate_limiter():
     yield
 
 
+@pytest.fixture(autouse=True)
+def queued_tasks(monkeypatch) -> list[tuple[str, list | None, dict | None]]:
+    """No test sends a Celery task to Redis. The dev Redis is shared with the developer's
+    worker, which would run the test's tasks against the shared database: one test saw its
+    document moved on to "indexing" by that worker before it could check it. Tasks queued
+    anywhere are recorded here (name, args, kwargs) instead, with a placeholder result.
+
+    A test that wants to run or inspect its tasks patches `apply_async` on the task itself
+    (e.g. the `pipeline` fixture in test_deletion.py); that takes precedence over this."""
+    import uuid
+
+    from celery.app.task import Task
+    from celery.result import AsyncResult
+
+    queued: list[tuple[str, list | None, dict | None]] = []
+
+    def apply_async(self, args=None, kwargs=None, **_options):
+        queued.append((self.name, args, kwargs))
+        return AsyncResult(str(uuid.uuid4()))
+
+    monkeypatch.setattr(Task, "apply_async", apply_async)
+    return queued
+
+
 @pytest_asyncio.fixture(autouse=True)
 async def _close_db_engine():
     # The app keeps one database engine per event loop (core/db.py), and every async test
