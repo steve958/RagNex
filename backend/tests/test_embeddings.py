@@ -46,6 +46,37 @@ async def test_ollama_embed_parses_response(monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("provider", "expected"),
+    [("vllm", "http://vllm.local:8000/v1/embeddings"), ("openai", "http://openai.local/v1/embeddings")],
+)
+async def test_server_base_url_matches_the_provider(monkeypatch, provider, expected):
+    """Without a workspace override, each provider uses its own server setting. vLLM used
+    to fall back to OPENAI_BASE_URL, sending document text to api.openai.com."""
+    from backend.app.core.config import settings
+
+    monkeypatch.setattr(settings, "vllm_base_url", "http://vllm.local:8000/v1")
+    monkeypatch.setattr(settings, "openai_base_url", "http://openai.local/v1")
+    svc = create_embedding_service(EmbeddingConfig(provider=provider, model="m", rps=0))
+    urls = []
+
+    class DummyResp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"data": [{"index": 0, "embedding": [1.0]}]}
+
+    async def fake_post(self, url, json=None, headers=None):
+        urls.append(url)
+        return DummyResp()
+
+    monkeypatch.setattr("httpx.AsyncClient.post", fake_post)
+    await svc.embed(["a"])
+    assert urls == [expected]
+
+
+@pytest.mark.asyncio
 async def test_openai_compatible_batches_and_orders(monkeypatch):
     cfg = EmbeddingConfig(provider="openai", model="m", base_url="http://x", batch_size=2, rps=0)
     svc = OpenAICompatibleEmbedding(cfg)
