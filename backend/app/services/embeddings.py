@@ -137,8 +137,12 @@ class OllamaEmbedding(EmbeddingService):
 class OpenAICompatibleEmbedding(EmbeddingService):
     """Embedding provider using OpenAI-compatible /v1/embeddings API."""
 
+    def _server_base_url(self) -> str | None:
+        """The server setting used when the workspace sets no base URL."""
+        return settings.openai_base_url
+
     async def embed(self, texts: list[str]) -> EmbeddingResult:
-        base_url = (self.cfg.base_url or settings.openai_base_url).rstrip("/")
+        base_url = (self.cfg.base_url or self._server_base_url() or "").rstrip("/")
         url = f"{base_url}/embeddings"
 
         api_key = self.cfg.api_key or settings.openai_api_key
@@ -177,6 +181,10 @@ class OpenAIEmbedding(OpenAICompatibleEmbedding):
 
 
 class VLLMEmbedding(OpenAICompatibleEmbedding):
+    def _server_base_url(self) -> str | None:
+        # Not OPENAI_BASE_URL: that sent vLLM deployments' document text to api.openai.com.
+        return settings.vllm_base_url
+
     async def embed(self, texts: list[str]) -> EmbeddingResult:
         # vLLM typically exposes OpenAI-compatible endpoints.
         if not (self.cfg.base_url or settings.vllm_base_url):

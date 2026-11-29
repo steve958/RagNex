@@ -30,6 +30,16 @@ def _anchors(path: Path) -> set[str]:
     return out
 
 
+@pytest.mark.parametrize("doc", DOCS + [ROOT / "backend" / "WARP.md"], ids=lambda p: p.name)
+def test_worker_command_keeps_the_repository_on_the_path(doc):
+    """The bare `celery` script doesn't keep the current directory on sys.path, so a worker
+    started with it from the repository root imports `backend` but not `deepdoc`, and every
+    document fails to parse. `python -m celery` keeps it. (The Docker image sets PYTHONPATH.)"""
+    bare = [line.strip() for line in doc.read_text(encoding="utf-8").splitlines()
+            if re.search(r"(?<!-m )\bcelery -A\b", line)]
+    assert bare == [], "start the worker with `python -m celery -A ...`"
+
+
 def test_every_setting_is_documented():
     documented = set(re.findall(r"`([A-Z][A-Z0-9_]{2,})`", (ROOT / "docs" / "configuration.md").read_text(encoding="utf-8")))
     missing = sorted(name.upper() for name in Settings.model_fields if name.upper() not in documented)

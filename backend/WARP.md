@@ -45,7 +45,7 @@ If you run from this backend directory directly and the `backend` package is not
 Celery is configured in `app/core/celery_app.py` to use Redis as both broker and result backend.
 
 - Start a worker for all queues (default, parsing, embedding, indexing):
-  - `celery -A backend.app.core.celery_app.celery_app worker -Q default,parsing,embedding,indexing --loglevel=info`
+  - `python -m celery -A backend.app.core.celery_app.celery_app worker -Q default,parsing,embedding,indexing --loglevel=info`, from the repository root. Not the bare `celery` command: it doesn't keep the repository on the import path, so parsing fails with "No module named 'deepdoc'".
 
 There is no eager mode: tasks call `asyncio.run()`, which fails inside the API's event loop, so run a worker (or call a task directly; see `docs/development.md`, Debugging).
 

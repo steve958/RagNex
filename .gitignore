@@ -30,3 +30,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Playwright browser test output (frontend/e2e)
+frontend/test-results/
+frontend/playwright-report/

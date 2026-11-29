@@ -7,6 +7,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/test/setup.ts',
+    // e2e/ holds the Playwright browser tests (npm run e2e), not vitest's.
+    include: ['src/**/*.test.{ts,tsx}'],
     // npm test -- --run --coverage
     coverage: {
       provider: 'v8',
