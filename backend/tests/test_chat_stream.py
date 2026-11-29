@@ -182,6 +182,52 @@ async def test_stream_message_llm_failure_emits_error(monkeypatch):
     assert await _messages_in_db(session_id) == [("user", "Will fail")]
 
 
+def _patch_failing_provider(monkeypatch, chat_module) -> None:
+    """An LLM whose provider answers 404 for an unknown model, as Ollama does."""
+    request = httpx.Request("POST", "http://ollama/api/chat")
+    response = httpx.Response(404, json={"error": "model 'llama3' not found"}, request=request)
+    error = httpx.HTTPStatusError("404 Not Found", request=request, response=response)
+
+    class FailingLLM(chat_module.LLMService):
+        async def generate(self, messages):
+            raise error
+
+        async def generate_stream(self, messages):
+            raise error
+            yield  # an async generator
+
+    monkeypatch.setattr(chat_module, "_make_llm_service", lambda cfg: FailingLLM(cfg), raising=True)
+
+
+@pytest.mark.asyncio
+async def test_provider_errors_reach_the_user(monkeypatch):
+    """Both endpoints say what the provider said, not just "HTTPStatusError" (streamed) or
+    "Internal Server Error" (not streamed)."""
+    from backend.app.api.v1 import chat as chat_module
+
+    _patch_search(monkeypatch, chat_module)
+    _patch_failing_provider(monkeypatch, chat_module)
+
+    transport = httpx.ASGITransport(app=create_app())
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        headers, session_id = await _setup_session(client)
+        streamed = await client.post(
+            f"/api/v1/chat/sessions/{session_id}/messages/stream", json={"content": "Hello?"}, headers=headers
+        )
+        plain = await client.post(
+            f"/api/v1/chat/sessions/{session_id}/messages", json={"content": "Hello again?"}, headers=headers
+        )
+
+    event, data = _parse_sse(streamed.text)[-1]
+    assert event == "error"
+    assert "HTTP 404: model 'llama3' not found" in data["detail"]
+
+    assert plain.status_code == 502, plain.text
+    assert "HTTP 404: model 'llama3' not found" in plain.json()["detail"]
+    # The failed non-streamed question isn't saved (the streamed one keeps its question).
+    assert await _messages_in_db(session_id) == [("user", "Hello?")]
+
+
 @pytest.mark.asyncio
 async def test_stream_message_unknown_session_is_404(monkeypatch):
     from backend.app.api.v1 import chat as chat_module

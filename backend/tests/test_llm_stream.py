@@ -6,7 +6,14 @@ import httpx
 import pytest
 
 from backend.app.services import llm as llm_module
-from backend.app.services.llm import LLMConfig, LLMError, LLMMessage, OllamaLLM, OpenAICompatibleLLM
+from backend.app.services.llm import (
+    LLMConfig,
+    LLMError,
+    LLMMessage,
+    OllamaLLM,
+    OpenAICompatibleLLM,
+    describe_llm_error,
+)
 
 MESSAGES = [LLMMessage(role="user", content="hi")]
 
@@ -169,6 +176,73 @@ async def test_generate_raises_on_http_errors(monkeypatch):
     _install_transport(monkeypatch, lambda req: httpx.Response(503, text="overloaded"))
     with pytest.raises(httpx.HTTPStatusError):
         await OllamaLLM(LLMConfig(provider="ollama", model="m", base_url="http://ollama")).generate(MESSAGES)
+
+
+async def _stream_error(svc) -> Exception:
+    try:
+        await _collect(svc)
+    except Exception as e:  # noqa: BLE001 - the test inspects whatever was raised
+        return e
+    raise AssertionError("the stream didn't fail")
+
+
+@pytest.mark.asyncio
+async def test_stream_error_shows_ollamas_message(monkeypatch):
+    """A wrong model name: Ollama answers 404 with its reason in the body, which a streamed
+    response hadn't read when it raised, so chat could only say "HTTPStatusError"."""
+    _install_transport(monkeypatch, lambda req: httpx.Response(404, json={"error": "model 'llama3' not found"}))
+    cfg = LLMConfig(provider="ollama", model="llama3", base_url="http://ollama")
+    exc = await _stream_error(OllamaLLM(cfg))
+    assert describe_llm_error(exc, cfg) == (
+        "Generation failed (ollama, model llama3): the model server answered HTTP 404: model 'llama3' not found"
+    )
+
+
+@pytest.mark.asyncio
+async def test_stream_error_shows_openai_style_message(monkeypatch):
+    body = {"error": {"message": "Incorrect API key provided", "type": "invalid_request_error"}}
+    _install_transport(monkeypatch, lambda req: httpx.Response(401, json=body))
+    cfg = LLMConfig(provider="openai", model="gpt", base_url="http://oai/v1")
+    exc = await _stream_error(OpenAICompatibleLLM(cfg))
+    assert describe_llm_error(exc, cfg).endswith("HTTP 401: Incorrect API key provided")
+
+
+@pytest.mark.asyncio
+async def test_error_page_is_not_shown(monkeypatch):
+    """A proxy's HTML error page says nothing useful: only the status is shown."""
+    _install_transport(monkeypatch, lambda req: httpx.Response(502, text="<html><body>Bad Gateway</body></html>"))
+    cfg = LLMConfig(provider="vllm", model="m", base_url="http://vllm/v1")
+    exc = await _stream_error(OpenAICompatibleLLM(cfg))
+    assert describe_llm_error(exc, cfg) == "Generation failed (vllm, model m): the model server answered HTTP 502"
+
+
+def test_anthropic_errors_show_their_message():
+    import anthropic
+
+    response = httpx.Response(529, request=httpx.Request("POST", "https://api.anthropic.com/v1/messages"))
+    exc = anthropic.APIStatusError(
+        "overloaded", response=response, body={"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}
+    )
+    cfg = LLMConfig(provider="anthropic", model="claude-opus-5-5")
+    assert describe_llm_error(exc, cfg) == (
+        "Generation failed (anthropic, model claude-opus-5-5): the model server answered HTTP 529: Overloaded"
+    )
+
+
+def test_connection_failures_and_unknown_errors():
+    request = httpx.Request("POST", "http://ollama/api/chat")
+    assert describe_llm_error(httpx.ConnectError("refused", request=request)).endswith(
+        "couldn't connect to the model server"
+    )
+    assert describe_llm_error(httpx.ReadTimeout("slow", request=request)).endswith(
+        "the model server didn't respond in time"
+    )
+    # Anything else shows only its type: its message may carry internal details.
+    assert describe_llm_error(RuntimeError("internal detail")) == "Generation failed: RuntimeError"
+    # The provider's message is kept to one line and a few hundred characters.
+    long = httpx.Response(500, json={"error": "x" * 1000 + "\nsecond line"}, request=request)
+    text = describe_llm_error(httpx.HTTPStatusError("boom", request=request, response=long))
+    assert len(text) < 400 and "\n" not in text
 
 
 def test_unknown_provider_is_rejected():
