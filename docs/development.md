@@ -29,13 +29,17 @@ Run each in its own terminal, from the repository root:
 
 ```bash
 python -m uvicorn backend.app.main:create_app --factory --reload        # API on :8000
-celery -A backend.app.core.celery_app.celery_app worker \
+python -m celery -A backend.app.core.celery_app.celery_app worker \
   -Q default,parsing,embedding,indexing --loglevel=info                   # Windows: add --pool=solo
 cd frontend && npm ci && npm run dev                                     # http://localhost:5173
 ```
 
 The Vite dev server forwards `/api` to the API, so the web app, the API and the
 interactive API reference (http://localhost:5173/api/docs) share one origin.
+
+Start the worker with `python -m celery`, not the bare `celery` command: that one doesn't
+keep the repository root on Python's import path, so the worker starts but every document
+fails with "No module named 'deepdoc'". (The Docker image sets `PYTHONPATH` instead.)
 
 ## Tests
 

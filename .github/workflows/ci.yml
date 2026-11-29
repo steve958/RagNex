@@ -236,7 +236,9 @@ jobs:
           $PY alembic -c backend/alembic.ini upgrade head
           nohup $PY python loadtest/fake_llm.py --first-token-ms 50 --token-ms 5 > "$LOGS/models.log" 2>&1 &
           nohup $PY python -m uvicorn backend.app.main:create_app --factory --port 8000 > "$LOGS/api.log" 2>&1 &
-          nohup $PY celery -A backend.app.core.celery_app.celery_app worker \
+          # python -m celery: the bare celery script leaves the repository off the import
+          # path, and parsing then fails with "No module named 'deepdoc'".
+          nohup $PY python -m celery -A backend.app.core.celery_app.celery_app worker \
             -Q default,parsing,embedding,indexing --concurrency 2 --loglevel=info > "$LOGS/worker.log" 2>&1 &
           # vite preview serves the build and forwards /api to the API, like nginx in production.
           (cd frontend && nohup npx vite preview --port 5173 --strictPort > "$LOGS/web.log" 2>&1 &)

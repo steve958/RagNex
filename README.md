@@ -121,7 +121,7 @@ pip install uv
 uv sync --project backend --active --locked --extra dev --extra deepdoc   # add --extra deepdoc-vision for OCR
 alembic -c backend/alembic.ini upgrade head
 python -m uvicorn backend.app.main:create_app --factory --reload           # API on :8000
-celery -A backend.app.core.celery_app.celery_app worker -Q default,parsing,embedding,indexing --loglevel=info
+python -m celery -A backend.app.core.celery_app.celery_app worker -Q default,parsing,embedding,indexing --loglevel=info   # Windows: add --pool=solo
 
 # Frontend (Vite proxies /api to :8000)
 cd frontend && npm ci && npm run dev                                       # http://localhost:5173
